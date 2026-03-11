@@ -1,0 +1,1229 @@
+--Exercitul 4
+CREATE SEQUENCE SEQ_ANG  -- pt ANGAJAT
+INCREMENT BY 10
+START WITH 100
+MAXVALUE 90000
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE SEQ_ANML -- pt ANIMAL
+INCREMENT BY 5
+START WITH 10
+MAXVALUE 90000
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE SEQ_CER -- pt CERERE_ADOPTIE
+INCREMENT BY 5
+START WITH 5
+MAXVALUE 90000
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE SEQ_ADP -- pt ADOPTATOR
+INCREMENT BY 20
+START WITH 10
+MAXVALUE 90000
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE SEQ_EVNT -- pt EVENIMENT
+INCREMENT BY 20
+START WITH 10
+MAXVALUE 90000
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE SEQ_TRT -- pt TRATAMENT
+INCREMENT BY 5
+START WITH 5
+MAXVALUE 90000
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE SEQ_REC -- pt RECENZIE
+INCREMENT BY 1
+START WITH 1
+MAXVALUE 90000
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE SEQ_ADPST -- pt ADAPOST
+INCREMENT BY 10
+START WITH 10
+MAXVALUE 90000
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE SEQ_JUD -- pt JUDET
+INCREMENT BY 100
+START WITH 100
+MAXVALUE 90000
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE SEQ_LOC -- pt LOCALITATE
+INCREMENT BY 5
+START WITH 10
+MAXVALUE 90000
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE SEQ_ADR -- pt ADRESA
+INCREMENT BY 10
+START WITH 10
+MAXVALUE 90000
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE SEQ_SPC -- pt SPECIE
+INCREMENT BY 1
+START WITH 1
+MAXVALUE 90000
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE SEQ_RS -- pt RASA
+INCREMENT BY 1
+START WITH 1
+MAXVALUE 90000
+NOCYCLE
+NOCACHE;
+
+
+
+
+--Comenzi de creare a tabelelor:
+
+CREATE TABLE ADOPTATOR(
+    cod_adoptator NUMBER(5) CONSTRAINT pk_adpt PRIMARY KEY,
+    nume VARCHAR2(250) NOT NULL,
+    prenume VARCHAR2(250) NOT NULL,
+    email VARCHAR2(250) NOT NULL UNIQUE,
+    telefon CHAR(10) NOT NULL UNIQUE,
+    data_nasterii DATE NOT NULL
+);
+
+CREATE TABLE JUDET(
+    cod_judet NUMBER(5) CONSTRAINT pk_jdt PRIMARY KEY,
+    nume VARCHAR2(250) NOT NULL
+);
+
+
+CREATE TABLE LOCALITATE(
+    cod_localitate NUMBER(5) CONSTRAINT pk_lclt PRIMARY KEY,
+    nume VARCHAR2(250) NOT NULL,
+    cod_judet NUMBER(5),
+    CONSTRAINT fk_lcltA FOREIGN KEY(cod_judet) REFERENCES JUDET(cod_judet)
+);
+
+CREATE TABLE ADRESA(
+    cod_adresa NUMBER(5) CONSTRAINT pk_adr PRIMARY KEY,
+    strada VARCHAR2(250) NOT NULL,
+    numar_strada NUMBER(3) NOT NULL,
+    cod_postal CHAR(6) NOT NULL,
+    cod_localitate NUMBER(5) NOT NULL,
+    CONSTRAINT fk_adr FOREIGN KEY(cod_localitate) REFERENCES LOCALITATE(cod_localitate)
+);
+
+
+CREATE TABLE ADAPOST(
+    cod_adapost NUMBER(5) CONSTRAINT pk_adpst PRIMARY KEY,
+    nume VARCHAR2(250) NOT NULL UNIQUE,
+    capacitate NUMBER(2) CONSTRAINT chk_capacitate CHECK (capacitate >= 1 AND capacitate <= 50),
+    email VARCHAR2(250) NOT NULL UNIQUE,
+    telefon CHAR(10) NOT NULL UNIQUE,
+    cod_adresa NUMBER(5) NOT NULL UNIQUE,
+    CONSTRAINT fk_adpst FOREIGN KEY(cod_adresa) REFERENCES ADRESA(cod_adresa)
+);
+
+CREATE TABLE ANGAJAT(
+    cod_angajat NUMBER(5) CONSTRAINT pk_ang PRIMARY KEY,
+    cod_adapost NUMBER(5) NOT NULL,
+    nume VARCHAR2(250) NOT NULL,
+    prenume VARCHAR2(250) NOT NULL,
+    email VARCHAR2(250) NOT NULL UNIQUE,
+    salariu NUMBER(5) NOT NULL CHECK(salariu > 0),
+    functie VARCHAR2(250) NOT NULL,
+    telefon CHAR(10) NOT NULL UNIQUE,
+    data_nasterii DATE NOT NULL,
+    data_angajarii DATE NOT NULL,
+    CONSTRAINT chk_dt_ang CHECK(data_angajarii > data_nasterii),
+    CONSTRAINT fk_angA FOREIGN KEY(cod_adapost) REFERENCES ADAPOST(cod_adapost) 
+);
+
+CREATE TABLE VETERINAR(
+    cod_veterinar NUMBER(5) CONSTRAINT pk_vtr PRIMARY KEY,
+    specializare VARCHAR2(250),
+    CONSTRAINT fk_vtr FOREIGN KEY(cod_veterinar) REFERENCES ANGAJAT(cod_angajat)
+);
+
+CREATE TABLE ADMINISTRATOR(
+    cod_administrator NUMBER(5) CONSTRAINT pk_admn PRIMARY KEY,
+    data_promovarii DATE,
+    bonus NUMBER(5),
+    CONSTRAINT fk_admn FOREIGN KEY(cod_administrator) REFERENCES ANGAJAT(cod_angajat) 
+);
+
+CREATE TABLE SPECIE(
+    cod_specie NUMBER(5) CONSTRAINT pk_spc PRIMARY KEY,
+    nume VARCHAR2(250) NOT NULL
+);
+
+CREATE TABLE RASA(
+    cod_rasa NUMBER(5) CONSTRAINT pk_rs PRIMARY KEY,
+    nume VARCHAR2(250) NOT NULL,
+    cod_specie NUMBER(5),
+    CONSTRAINT fk_rs FOREIGN KEY(cod_specie) REFERENCES SPECIE(cod_specie)
+);
+
+CREATE TABLE EVENIMENT(
+    cod_eveniment NUMBER(5) CONSTRAINT pk_evnt PRIMARY KEY,
+    tip VARCHAR2(250) NOT NULL,
+    data_eveniment DATE NOT NULL,
+    cod_adapost NUMBER(5) NOT NULL,
+    CONSTRAINT fk_evnt FOREIGN KEY(cod_adapost) REFERENCES ADAPOST(cod_adapost) 
+);
+
+CREATE TABLE TRATAMENT(
+    cod_tratament NUMBER(5) CONSTRAINT pk_trt PRIMARY KEY,
+    tip VARCHAR2(250)
+);
+
+CREATE TABLE ANIMAL(
+    cod_animal NUMBER(5) CONSTRAINT pk_anml PRIMARY KEY,
+    greutate NUMBER(5,2) NOT NULL,
+    cod_rasa NUMBER(5) NOT NULL,
+    cod_adapost NUMBER(5),
+    nume VARCHAR2(250) NOT NULL,
+    data_nasterii DATE NOT NULL,
+    data_intrarii DATE NOT NULL,
+    gen CHAR(1) NOT NULL,
+    CONSTRAINT chk_anm_data CHECK(data_intrarii >= data_nasterii),
+    CONSTRAINT chk_anm_grt CHECK(greutate > 0),
+    CONSTRAINT fk_anmlA FOREIGN KEY(cod_rasa) REFERENCES RASA(cod_rasa),
+    CONSTRAINT fk_anmlB FOREIGN KEY(cod_adapost) REFERENCES ADAPOST(cod_adapost) 
+);
+
+CREATE TABLE ESTE_PENTRU(
+    cod_tratament NUMBER(5) NOT NULL,
+    cod_specie NUMBER(5) NOT NULL,
+    interval_recomandat VARCHAR2(250) NOT NULL,
+    doza_standard VARCHAR2(250),
+    varsta_recomandata VARCHAR2(250),
+    CONSTRAINT pk_este_pentru PRIMARY KEY(cod_tratament, cod_specie)
+);
+
+CREATE TABLE GESTIONEAZA(
+    cod_eveniment NUMBER(5),
+    cod_angajat NUMBER(5),
+    CONSTRAINT pk_gst PRIMARY KEY(cod_eveniment, cod_angajat),
+    CONSTRAINT fk_gstA FOREIGN KEY(cod_eveniment) REFERENCES EVENIMENT(cod_eveniment),
+    CONSTRAINT fk_gstB FOREIGN KEY(cod_angajat) REFERENCES ANGAJAT(cod_angajat)
+);
+
+CREATE TABLE PARTICIPA(
+    cod_eveniment NUMBER(5),
+    cod_adoptator NUMBER(5),
+    CONSTRAINT pk_prt PRIMARY KEY(cod_eveniment, cod_adoptator),
+    CONSTRAINT fk_prtA FOREIGN KEY(cod_eveniment) REFERENCES EVENIMENT(cod_eveniment),
+    CONSTRAINT fk_prtB FOREIGN KEY(cod_adoptator) REFERENCES ADOPTATOR(cod_adoptator)
+);
+
+CREATE TABLE PRIMESTE(
+    cod_animal NUMBER(5),
+    cod_tratament NUMBER(5),
+    cod_veterinar NUMBER(5),
+    data_aplicarii DATE,
+    doza_aplicata VARCHAR2(250),
+    CONSTRAINT pk_primeste PRIMARY KEY(data_aplicarii, cod_animal, cod_tratament, cod_veterinar),
+    CONSTRAINT fk_prmA FOREIGN KEY(cod_animal) REFERENCES ANIMAL(cod_animal),
+    CONSTRAINT fk_prmB FOREIGN KEY(cod_tratament) REFERENCES TRATAMENT(cod_tratament),
+    CONSTRAINT fk_prmC FOREIGN KEY(cod_veterinar) REFERENCES VETERINAR(cod_veterinar)
+);
+
+CREATE TABLE RECENZIE(
+    cod_recenzie NUMBER(5) CONSTRAINT pk_rcz PRIMARY KEY,
+    cod_adapost NUMBER(5),
+    cod_adoptator NUMBER(5),
+    nota NUMBER(5, 2) NOT NULL,
+    data_formularii DATE NOT NULL,
+    CONSTRAINT fk_rczA FOREIGN KEY(cod_adapost) REFERENCES ADAPOST(cod_adapost),
+    CONSTRAINT fk_rczB FOREIGN KEY(cod_adoptator) REFERENCES ADOPTATOR(cod_adoptator)
+);
+
+CREATE TABLE CERERE_ADOPTIE(
+    cod_cerere NUMBER(5) CONSTRAINT pk_cer PRIMARY KEY,
+    cod_administrator NUMBER(5),
+    cod_adoptator NUMBER(5),
+    cod_animal NUMBER(5),
+    data_aprobarii DATE,
+    data_respingerii DATE,
+    data_formularii DATE NOT NULL,
+    CONSTRAINT fk_cerA FOREIGN KEY(cod_administrator) REFERENCES ADMINISTRATOR(cod_administrator),
+    CONSTRAINT fk_cerB FOREIGN KEY(cod_adoptator) REFERENCES ADOPTATOR(cod_adoptator),
+    CONSTRAINT fk_cerC FOREIGN KEY(cod_animal) REFERENCES ANIMAL(cod_animal)
+);
+
+
+--Ex5
+
+--JUDET:
+INSERT INTO JUDET VALUES(SEQ_JUD.NEXTVAL, 'Bucuresti');
+INSERT INTO JUDET VALUES(SEQ_JUD.NEXTVAL, 'Constanta');
+INSERT INTO JUDET VALUES(SEQ_JUD.NEXTVAL, 'Calarasi');
+INSERT INTO JUDET VALUES(SEQ_JUD.NEXTVAL, 'Ialomita');
+INSERT INTO JUDET VALUES(SEQ_JUD.NEXTVAL, 'Prahova');
+
+--LOCALITATE:
+INSERT INTO LOCALITATE VALUES(SEQ_LOC.NEXTVAL, 'Sector 6', 100);
+INSERT INTO LOCALITATE VALUES(SEQ_LOC.NEXTVAL, 'Constanta', 200);
+INSERT INTO LOCALITATE VALUES(SEQ_LOC.NEXTVAL, 'Calarasi', 300);
+INSERT INTO LOCALITATE VALUES(SEQ_LOC.NEXTVAL, 'Modelu', 300);
+INSERT INTO LOCALITATE VALUES(SEQ_LOC.NEXTVAL, 'Slobozia', 400);
+INSERT INTO LOCALITATE VALUES(SEQ_LOC.NEXTVAL, 'Ploiesti', 500);
+
+--ADRESA
+INSERT INTO ADRESA VALUES(SEQ_ADR.NEXTVAL, 'Preciziei', 24, '024567', 10);
+INSERT INTO ADRESA VALUES(SEQ_ADR.NEXTVAL, 'Alexandru Lapusneanu', 6, '023456', 15);
+INSERT INTO ADRESA VALUES(SEQ_ADR.NEXTVAL, 'Calarasi', 21, '910144', 20);
+INSERT INTO ADRESA VALUES(SEQ_ADR.NEXTVAL, 'Borcea', 26, '942154', 25);
+INSERT INTO ADRESA VALUES(SEQ_ADR.NEXTVAL, 'Chimiei', 10, '491324', 30);
+INSERT INTO ADRESA VALUES(SEQ_ADR.NEXTVAL, 'Zefirului', 3, '870044', 35);
+
+--ADAPOST:
+INSERT INTO ADAPOST VALUES(SEQ_ADPST.NEXTVAL, 'Casa soarelui', 35, 'casasoarelui2020@gmail.com', '0723423990', 40);
+INSERT INTO ADAPOST VALUES(SEQ_ADPST.NEXTVAL, 'Adapostul speranta', 20, 'speranta@gmail.com', '0799875624', 50);
+INSERT INTO ADAPOST VALUES(SEQ_ADPST.NEXTVAL, 'ASPA', 14, 'aspa@gmail.com', '0723423860', 20);
+INSERT INTO ADAPOST VALUES(SEQ_ADPST.NEXTVAL, 'Hope for strays', 18, 'hopeforstrays@gmail.com', '0782433860', 10);
+INSERT INTO ADAPOST VALUES(SEQ_ADPST.NEXTVAL, 'Magic Anima Zen', 40, 'magicaz@gmail.com', '0733456111', 30);
+INSERT INTO ADAPOST VALUES(SEQ_ADPST.NEXTVAL, 'Anca helps animals', 22, 'aha2021@gmail.com', '0700902765', 60);
+
+--SPECIE:
+INSERT INTO SPECIE VALUES(SEQ_SPC.NEXTVAL, 'Caine');
+INSERT INTO SPECIE VALUES(SEQ_SPC.NEXTVAL, 'Pisica');
+INSERT INTO SPECIE VALUES(SEQ_SPC.NEXTVAL, 'Iepure');
+INSERT INTO SPECIE VALUES(SEQ_SPC.NEXTVAL, 'Papagal');
+INSERT INTO SPECIE VALUES(SEQ_SPC.NEXTVAL, 'Hamster');
+
+--RASA:
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Labrador', 1);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Shiba Inu', 1);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Maidanez', 1);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Golden Retriever', 1);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Beagle', 1);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Bichon', 1);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Tabby', 2);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Persana', 2);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Siameza', 2);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Sfinx', 2);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'British Shorthair', 2);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Chincilla', 3);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Urias belgian', 3);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Albastru vienez', 3);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Perus', 4);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Macaw', 4);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Cockatoo', 4);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Sirian', 5);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Pitic', 5);
+INSERT INTO RASA VALUES(SEQ_RS.NEXTVAL, 'Chinezesc', 5);
+
+--ANIMAL:
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 15.2, 2, 30, 'Haru', TO_DATE('20/09/2022', 'dd/mm/yyyy'), TO_DATE('20/09/2022', 'dd/mm/yyyy'), 'F');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 28.1, 1, 30, 'Rex', TO_DATE('26/05/2021', 'dd/mm/yyyy'), TO_DATE('26/05/2021', 'dd/mm/yyyy'), 'M');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 28.3, 1, 30, 'Azorel', TO_DATE('15/08/2022', 'dd/mm/yyyy'), TO_DATE('15/08/2022', 'dd/mm/yyyy'), 'M');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 3.3, 7, 30, 'Orange', TO_DATE('14/01/2019', 'dd/mm/yyyy'), TO_DATE('20/02/2019', 'dd/mm/yyyy'), 'M'); 
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 0.5, 12, 30, 'Tom', TO_DATE('29/02/2020', 'dd/mm/yyyy'), TO_DATE('29/02/2020', 'dd/mm/yyyy'), 'M');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 5.3, 5, 30, 'Buddy', TO_DATE('12/12/2024', 'dd/mm/yyyy'), TO_DATE('12/12/2024', 'dd/mm/yyyy'), 'M');
+
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 5.1, 5, 20, 'Alonzo', TO_DATE('29/03/2023', 'dd/mm/yyyy'), TO_DATE('29/03/2023', 'dd/mm/yyyy'), 'M');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 2.3, 8, 20, 'Luna', TO_DATE('02/03/2024', 'dd/mm/yyyy'), TO_DATE('05/04/2024', 'dd/mm/yyyy'), 'F'); 
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 0.1, 15, 20, 'Kiki', TO_DATE('10/10/2021', 'dd/mm/yyyy'), TO_DATE('10/10/2021', 'dd/mm/yyyy'), 'M');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 20.2, 4, 20, 'Bella', TO_DATE('29/10/2023', 'dd/mm/yyyy'), TO_DATE('01/11/2023', 'dd/mm/yyyy'), 'F');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 4.1, 9, 20, 'Misha', TO_DATE('25/12/2024', 'dd/mm/yyyy'), TO_DATE('25/12/2024', 'dd/mm/yyyy'), 'F');
+
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 2.3, 2, 10, 'Oreo', TO_DATE('15/12/2022', 'dd/mm/yyyy'), TO_DATE('15/12/2022', 'dd/mm/yyyy'), 'M');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 14.1, 3, 10, 'Max', TO_DATE('03/11/2020', 'dd/mm/yyyy'), TO_DATE('10/01/2021', 'dd/mm/yyyy'), 'M');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 3.4, 9, 10, 'Lily', TO_DATE('25/05/2022', 'dd/mm/yyyy'), TO_DATE('25/05/2022', 'dd/mm/yyyy'), 'F');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 2.8, 14, 10, 'Peanut', TO_DATE('08/12/2023', 'dd/mm/yyyy'), TO_DATE('08/12/2023', 'dd/mm/yyyy'), 'M');
+
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 6.6, 6, 40, 'Milo', TO_DATE('15/12/2022', 'dd/mm/yyyy'), TO_DATE('15/12/2022', 'dd/mm/yyyy'), 'M');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 6.1, 13, 40, 'Mimi', TO_DATE('03/10/2021', 'dd/mm/yyyy'), TO_DATE('15/11/2021', 'dd/mm/yyyy'), 'F');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 5.2, 10, 40, 'Coco', TO_DATE('25/05/2022', 'dd/mm/yyyy'), TO_DATE('25/05/2022', 'dd/mm/yyyy'), 'F');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 18.7, 4, 40, 'Daisy', TO_DATE('19/05/2020', 'dd/mm/yyyy'), TO_DATE('19/05/2020', 'dd/mm/yyyy'), 'F');
+
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 5.2, 11, 50, 'Micah', TO_DATE('21/03/2019', 'dd/mm/yyyy'), TO_DATE('21/03/2019', 'dd/mm/yyyy'), 'M');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 1.3, 16, 50, 'Blue', TO_DATE('25/07/2022', 'dd/mm/yyyy'), TO_DATE('01/08/2022', 'dd/mm/yyyy'), 'M');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 0.1, 18, 50, 'Tina', TO_DATE('23/02/2021', 'dd/mm/yyyy'), TO_DATE('23/02/2021', 'dd/mm/yyyy'), 'F');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 0.04, 19, 50, 'Gizmo', TO_DATE('30/07/2023', 'dd/mm/yyyy'), TO_DATE('30/07/2023', 'dd/mm/yyyy'), 'M');
+
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 20.3, 1, 60, 'Kabosu', TO_DATE('26/05/2018', 'dd/mm/yyyy'), TO_DATE('01/06/2018', 'dd/mm/yyyy'), 'M');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 4.2, 14, 60, 'Rela', TO_DATE('25/01/2021', 'dd/mm/yyyy'), TO_DATE('25/01/2021', 'dd/mm/yyyy'), 'F');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 4.1, 7, 60, 'Rufus', TO_DATE('20/03/2020', 'dd/mm/yyyy'), TO_DATE('20/03/2020', 'dd/mm/yyyy'), 'F');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 0.03, 20, 60, 'Thor', TO_DATE('09/09/2023', 'dd/mm/yyyy'), TO_DATE('15/10/2023', 'dd/mm/yyyy'), 'M');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 20, 4, 60, 'Daisy', TO_DATE('19/04/2019', 'dd/mm/yyyy'), TO_DATE('19/04/2019', 'dd/mm/yyyy'), 'F');
+INSERT INTO ANIMAL VALUES(SEQ_ANML.NEXTVAL, 6.3, 6, 40, 'Mickey', TO_DATE('30/09/2025', 'dd/mm/yyyy'), TO_DATE('30/10/2025', 'dd/mm/yyyy'), 'M');
+
+--ANGAJAT:
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 10, 'Anghel', 'Mihai', 'anghelmihai@gmail.com', 15000, 'Administrator', '0788999222', 
+TO_DATE('09/09/1987', 'dd/mm/yyyy'), TO_DATE('09/10/2020', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 10, 'Munteanu', 'Catalin', 'munteanuc@gmail.com', 3000, 'Sofer', '0733555242', 
+TO_DATE('11/11/1999', 'dd/mm/yyyy'), TO_DATE('09/11/2018', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 10, 'Barbu', 'Alexandra', 'brbalex@gmail.com', 3900, 'HR', '0723499911', 
+TO_DATE('04/01/2000', 'dd/mm/yyyy'), TO_DATE('15/12/2022', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 10, 'Stan', 'David', 'david99@gmail.com', 9230, 'Veterinar', '0789234901', 
+TO_DATE('18/12/1999', 'dd/mm/yyyy'), TO_DATE('09/10/2023', 'dd/mm/yyyy'));
+
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 20, 'Olaru', 'Matei', 'mateiolaru@gmail.com', 14300, 'Administrator', '0786578987', 
+TO_DATE('06/03/1997', 'dd/mm/yyyy'), TO_DATE('03/09/2021', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 20, 'Barbu', 'Paul', 'paulB@gmail.com', 3430, 'Ingrijitor', '0787900200', 
+TO_DATE('01/07/1998', 'dd/mm/yyyy'), TO_DATE('04/06/2024', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 20, 'Vatafu', 'Alexandru', 'vtfalx@gmail.com', 10000, 'Veterinar', '0700435990', 
+TO_DATE('09/09/1987', 'dd/mm/yyyy'), TO_DATE('09/10/2020', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 20, 'Ionescu', 'Eduard', 'ionescuE@gmail.com', 11000, 'Veterinar', '0701305077', 
+TO_DATE('01/01/1988', 'dd/mm/yyyy'), TO_DATE('09/10/2024', 'dd/mm/yyyy'));
+
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 30, 'Olaru', 'Flavius', 'flaviusOLR@gmail.com', 20000, 'Administrator', '0789024398', 
+TO_DATE('18/04/1996', 'dd/mm/yyyy'), TO_DATE('03/01/2022', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 30, 'Balan', 'Claudiu', 'cldB@gmail.com', 8411, 'Contabil', '0799000234', 
+TO_DATE('06/07/2000', 'dd/mm/yyyy'), TO_DATE('15/08/2024', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 30, 'Capraru', 'Stefan', 'stefanC@gmail.com', 4000, 'Ingrijitor', '0745678900', 
+TO_DATE('05/04/2000', 'dd/mm/yyyy'), TO_DATE('03/11/2023', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 30, 'Musat', 'Daniel', 'dandanM@gmail.com', 13300, 'Veterinar', '0788900123', 
+TO_DATE('06/09/1995', 'dd/mm/yyyy'), TO_DATE('03/09/2023', 'dd/mm/yyyy'));
+
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 40, 'Ardeleanu', 'Stefan', 'stefA@gmail.com', 20000, 'Administrator', '0777888999', 
+TO_DATE('13/12/1995', 'dd/mm/yyyy'), TO_DATE('03/02/2021', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 40, 'Popescu', 'Andrei', 'andrei_popescu@email.com', 7500, 'Sofer', '0723456789', 
+TO_DATE('15/08/1990', 'dd/mm/yyyy'), TO_DATE('10/02/2022', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 40, 'Ionescu', 'Elena', 'elena.ionescu@email.com', 6500, 'Ingrijitor', '0734567890', 
+TO_DATE('22/11/1995', 'dd/mm/yyyy'), TO_DATE('05/03/2022', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 40, 'Dumitrescu', 'Mihai', 'mihai.dumitrescu@email.com', 8000, 'Veterinar', '0745678901', 
+TO_DATE('03/05/1988', 'dd/mm/yyyy'), TO_DATE('20/01/2022', 'dd/mm/yyyy'));
+
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 50, 'Olteanu', 'Luca', 'olteanuLKgmail.com', 21000, 'Administrator', '0765890901', 
+TO_DATE('11/02/1993', 'dd/mm/yyyy'), TO_DATE('03/01/2024', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 50, 'Stanescu', 'Ioana', 'ioana_stanescu@gmail.com', 8500, 'Veterinar', '0721122334', 
+TO_DATE('05/07/1990', 'dd/mm/yyyy'), TO_DATE('15/02/2024', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 50, 'Marinescu', 'Gabriel', 'gabrielM@gmail.com', 7200, 'Contabil', '0754455667', 
+TO_DATE('14/03/1992', 'dd/mm/yyyy'), TO_DATE('10/03/2024', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 50, 'Popa', 'Ana-Maria', 'popaAM@gmail.com', 6800, 'Dresor', '0765566778', 
+TO_DATE('30/06/1994', 'dd/mm/yyyy'), TO_DATE('15/03/2024', 'dd/mm/yyyy'));
+
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 60, 'Marica', 'Ciprian', 'ciprianMgmail.com', 21500, 'Administrator', '0787678900', 
+TO_DATE('12/09/1996', 'dd/mm/yyyy'), TO_DATE('03/02/2023', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 60, 'Istrate', 'Rares', 'rares_istrate@gmail.com', 9500, 'Veterinar', '0721987654', 
+TO_DATE('14/07/1985', 'dd/mm/yyyy'), TO_DATE('15/06/2023', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 60, 'Tudor', 'Mirela', 'mirela.tudor@yahoo.com', 7500, 'Nutritionist', '0732876543', 
+TO_DATE('22/11/1990', 'dd/mm/yyyy'), TO_DATE('01/09/2023', 'dd/mm/yyyy'));
+INSERT INTO ANGAJAT VALUES(SEQ_ANG.NEXTVAL, 60, 'Sandu', 'Bogdan', 'bogdan.sandu@gmail.com', 6500, 'Ingrijitor', '0743765432', 
+TO_DATE('05/03/1993', 'dd/mm/yyyy'), TO_DATE('10/10/2023', 'dd/mm/yyyy'));
+
+--ADMINISTRATOR:
+INSERT INTO ADMINISTRATOR VALUES(100, TO_DATE('10/10/2023', 'dd/mm/yyyy'), 650);
+INSERT INTO ADMINISTRATOR VALUES(140, NULL, 1200);
+INSERT INTO ADMINISTRATOR VALUES(180, TO_DATE('01/12/2024', 'dd/mm/yyyy'), 900);
+INSERT INTO ADMINISTRATOR VALUES(220, TO_DATE('26/03/2022', 'dd/mm/yyyy'), NULL);
+INSERT INTO ADMINISTRATOR VALUES(260, NULL, 970);
+INSERT INTO ADMINISTRATOR VALUES(300, TO_DATE('08/12/2024', 'dd/mm/yyyy'), 200);
+
+--VETERINAR:
+INSERT INTO VETERINAR VALUES(130, 'Cardiologie');
+INSERT INTO VETERINAR VALUES(160, 'Anestezie si terapie intensiva');
+INSERT INTO VETERINAR VALUES(170, 'Chirurgie');
+INSERT INTO VETERINAR VALUES(210, 'Radiologie si imagistica');
+INSERT INTO VETERINAR VALUES(250, 'Dermatologie');
+INSERT INTO VETERINAR VALUES(270, 'Oncologie');
+INSERT INTO VETERINAR VALUES(310, 'Neurologie'); 
+
+--TRATAMENT:
+INSERT INTO TRATAMENT VALUES(SEQ_TRT.NEXTVAL, 'Vaccin antirabic');
+INSERT INTO TRATAMENT VALUES(SEQ_TRT.NEXTVAL, 'Vaccin antitetanos');
+INSERT INTO TRATAMENT VALUES(SEQ_TRT.NEXTVAL, 'Deparazitare externa');
+INSERT INTO TRATAMENT VALUES(SEQ_TRT.NEXTVAL, 'Deparazitare interna');
+INSERT INTO TRATAMENT VALUES(SEQ_TRT.NEXTVAL, 'Castrare');
+INSERT INTO TRATAMENT VALUES(SEQ_TRT.NEXTVAL, 'Sterilizare');
+INSERT INTO TRATAMENT VALUES(SEQ_TRT.NEXTVAL, 'Analize de sange');
+
+
+--ESTE_PENTRU:
+INSERT INTO ESTE_PENTRU VALUES(10, 1, 'Anual', '1 ml', 'Dupa 6 luni');
+INSERT INTO ESTE_PENTRU VALUES(5, 1, 'Anual', '1 ml', 'Dupa 3 luni');
+INSERT INTO ESTE_PENTRU VALUES(30, 1, 'Procedura unica', NULL, '6-12 luni');
+INSERT INTO ESTE_PENTRU VALUES(35, 1, 'Anual', '2-5 ml', 'Dupa 6 luni');
+INSERT INTO ESTE_PENTRU VALUES(5, 2, 'Anual' , '1 ml', 'Dupa 9 luni');
+INSERT INTO ESTE_PENTRU VALUES(15, 2, 'Lunar', '0.5 ml', 'Dupa 2 luni');
+INSERT INTO ESTE_PENTRU VALUES(25, 2, 'Procedura unica', NULL, '6-7 luni'); 
+INSERT INTO ESTE_PENTRU VALUES(35, 2, 'Anual', '1 ml', 'Dupa 6 luni');
+INSERT INTO ESTE_PENTRU VALUES(10, 3, 'Anual', '0.5 ml', 'Dupa 3 luni');
+INSERT INTO ESTE_PENTRU VALUES(20, 3, 'O data la 3 luni', '0.2 ml', 'Dupa 2 luni');
+INSERT INTO ESTE_PENTRU VALUES(35, 3, 'Anual', '0.5-1 ml', 'Dupa 6 luni');
+INSERT INTO ESTE_PENTRU VALUES(15, 4, 'O data la 3 luni', '0.1 ml', 'Dupa 3 luni');
+INSERT INTO ESTE_PENTRU VALUES(35, 4, 'Anual', '0.2 ml', 'Dupa 6 luni');
+INSERT INTO ESTE_PENTRU VALUES(5, 5, 'Anual', '0.8 ml', 'Dupa 2 luni');
+INSERT INTO ESTE_PENTRU VALUES(30, 5, 'Procedura unica', NULL, 'Dupa 3 luni');
+INSERT INTO ESTE_PENTRU VALUES(35, 5, 'De 2 ori pe an', '1.5 ml', 'Dupa 2 luni');
+
+--PRIMESTE:
+INSERT INTO PRIMESTE VALUES(55, 5, 160, TO_DATE('08/11/2023', 'dd/mm/yyyy'), '0.95 ml');  
+INSERT INTO PRIMESTE VALUES(60, 10, 160, TO_DATE('02/08/2024', 'dd/mm/yyyy'),'1 ml'); 
+INSERT INTO PRIMESTE VALUES(50, 35, 160, TO_DATE('17/08/2023', 'dd/mm/yyyy'), '3 ml');
+INSERT INTO PRIMESTE VALUES(50, 35, 170, TO_DATE('10/11/2024', 'dd/mm/yyyy'), '2.5 ml');
+INSERT INTO PRIMESTE VALUES(45, 15, 160, TO_DATE('12/05/2022', 'dd/mm/yyyy'), '0.5 ml'); 
+INSERT INTO PRIMESTE VALUES(40, 5, 170, TO_DATE('31/12/2024', 'dd/mm/yyyy'), '0.7 ml');
+
+INSERT INTO PRIMESTE VALUES(30, 20, 210, TO_DATE('31/10/2023', 'dd/mm/yyyy'), '0.2 ml'); 
+INSERT INTO PRIMESTE VALUES(30, 10, 210, TO_DATE('05/03/2024', 'dd/mm/yyyy'), '0.45 ml');
+INSERT INTO PRIMESTE VALUES(10, 35, 210, TO_DATE('25/05/2024', 'dd/mm/yyyy'), '3 ml');
+
+INSERT INTO PRIMESTE VALUES(65, 35, 130, TO_DATE('01/12/2023', 'dd/mm/yyyy'), '3.2 ml'); 
+INSERT INTO PRIMESTE VALUES(65, 35, 130, TO_DATE('01/12/2024', 'dd/mm/yyyy'), '3.3 ml');
+INSERT INTO PRIMESTE VALUES(70, 35, 130, TO_DATE('21/12/2023', 'dd/mm/yyyy'), '2 ml');
+INSERT INTO PRIMESTE VALUES(75, 35, 130, TO_DATE('31/12/2023', 'dd/mm/yyyy'), '1 ml'); -- 
+INSERT INTO PRIMESTE VALUES(80, 35, 130, TO_DATE('08/11/2023', 'dd/mm/yyyy'), '0.6 ml'); 
+
+INSERT INTO PRIMESTE VALUES(95, 10, 250, TO_DATE('30/06/2024', 'dd/mm/yyyy'), '0.5 ml'); -- 
+INSERT INTO PRIMESTE VALUES(90, 15, 250, TO_DATE('31/07/2024', 'dd/mm/yyyy'), '0.5 ml');
+INSERT INTO PRIMESTE VALUES(95, 35, 250, TO_DATE('23/11/2024', 'dd/mm/yyyy'), '1 ml'); 
+INSERT INTO PRIMESTE VALUES(100, 10, 250, TO_DATE('25/04/2024', 'dd/mm/yyyy'), '1 ml');
+
+INSERT INTO PRIMESTE VALUES(110, 15, 270, TO_DATE('07/12/2023', 'dd/mm/yyyy'), '0.15 ml'); 
+INSERT INTO PRIMESTE VALUES(110, 35, 270, TO_DATE('06/01/2024', 'dd/mm/yyyy'), '0.2 ml');
+
+INSERT INTO PRIMESTE VALUES(140, 30, 310, TO_DATE('06/02/2024', 'dd/mm/yyyy'), NULL);
+
+
+--ADOPTATOR:
+
+INSERT INTO ADOPTATOR VALUES(SEQ_ADP.NEXTVAL, 'Marinescu', 'Marius', 'mmmarius@yahoo.com', '0766777876', TO_DATE('06/01/2004', 'dd/mm/yyyy'));
+INSERT INTO ADOPTATOR VALUES(SEQ_ADP.NEXTVAL, 'Popescu', 'Ioana', 'ioana.popescu@gmail.com', '0721123456', TO_DATE('15/03/1990', 'dd/mm/yyyy'));
+INSERT INTO ADOPTATOR VALUES(SEQ_ADP.NEXTVAL, 'Ionescu', 'Andrei', 'andrei_ionescu@yahoo.com', '0732234567', TO_DATE('22/07/2002', 'dd/mm/yyyy'));
+INSERT INTO ADOPTATOR VALUES(SEQ_ADP.NEXTVAL, 'Dumitrescu', 'Elena', 'elena.d@gmail.com', '0743345678', TO_DATE('10/11/2003', 'dd/mm/yyyy'));
+INSERT INTO ADOPTATOR VALUES(SEQ_ADP.NEXTVAL, 'Stanciu', 'Mihai', 'mihaiSTANCIU@yahoo.com', '0754456789', TO_DATE('03/05/2000', 'dd/mm/yyyy'));
+INSERT INTO ADOPTATOR VALUES(SEQ_ADP.NEXTVAL, 'Radulescu', 'Ana', 'ana.radulescu@gmail.com', '0765567890', TO_DATE('28/09/1999', 'dd/mm/yyyy'));
+INSERT INTO ADOPTATOR VALUES(SEQ_ADP.NEXTVAL, 'Neagu', 'Cristian', 'cristiN@yahoo.com', '0776678901', TO_DATE('14/12/1997', 'dd/mm/yyyy'));
+INSERT INTO ADOPTATOR VALUES(SEQ_ADP.NEXTVAL, 'Florescu', 'Gabriela', 'gabiF@gmail.com', '0787789012', TO_DATE('07/04/2005', 'dd/mm/yyyy'));
+INSERT INTO ADOPTATOR VALUES(SEQ_ADP.NEXTVAL, 'Manole', 'Alexandru', 'alecxman@yahoo.com', '0798890123', TO_DATE('19/08/2004', 'dd/mm/yyyy'));
+INSERT INTO ADOPTATOR VALUES(SEQ_ADP.NEXTVAL, 'Tudor', 'Maria', 'mrtudor@gmail.com', '0719901234', TO_DATE('25/01/2003', 'dd/mm/yyyy'));
+INSERT INTO ADOPTATOR VALUES(SEQ_ADP.NEXTVAL, 'Dobre', 'Victor', 'victorD@yahoo.com', '0720012345', TO_DATE('30/06/2001', 'dd/mm/yyyy'));
+
+--EVENIMENT:
+
+INSERT INTO EVENIMENT VALUES(SEQ_EVNT.NEXTVAL, 'Voluntariat', TO_DATE('30/09/2022', 'dd/mm/yyyy'), 10);
+INSERT INTO EVENIMENT VALUES(SEQ_EVNT.NEXTVAL, 'Targ de adoptie', TO_DATE('24/06/2023', 'dd/mm/yyyy'), 10);
+INSERT INTO EVENIMENT VALUES(SEQ_EVNT.NEXTVAL, 'Halloween party', TO_DATE('31/10/2024', 'dd/mm/yyyy'), 20); 
+INSERT INTO EVENIMENT VALUES(SEQ_EVNT.NEXTVAL, 'Yoga cu animale', TO_DATE('25/09/2024', 'dd/mm/yyyy'), 20);
+INSERT INTO EVENIMENT VALUES(SEQ_EVNT.NEXTVAL, 'Live Q and A', TO_DATE('01/09/2024', 'dd/mm/yyyy'), 20);
+INSERT INTO EVENIMENT VALUES(SEQ_EVNT.NEXTVAL, 'Workshop', TO_DATE('17/10/2023', 'dd/mm/yyyy'), 30);
+INSERT INTO EVENIMENT VALUES(SEQ_EVNT.NEXTVAL, 'Meet and Greet', TO_DATE('10/06/2024', 'dd/mm/yyyy'), 40);
+INSERT INTO EVENIMENT VALUES(SEQ_EVNT.NEXTVAL, 'Workshop', TO_DATE('19/03/2023', 'dd/mm/yyyy'), 40);
+INSERT INTO EVENIMENT VALUES(SEQ_EVNT.NEXTVAL, 'Lectie de dresaj', TO_DATE('31/08/2023', 'dd/mm/yyyy'), 50);
+INSERT INTO EVENIMENT VALUES(SEQ_EVNT.NEXTVAL, 'Tur virtual', TO_DATE('13/04/2024', 'dd/mm/yyyy'), 60);
+INSERT INTO EVENIMENT VALUES(SEQ_EVNT.NEXTVAL, 'Targ de adoptie', TO_DATE('23/09/2023', 'dd/mm/yyyy'), 60);
+INSERT INTO EVENIMENT VALUES(SEQ_EVNT.NEXTVAL, 'Concurs de fotografii', TO_DATE('03/06/2023', 'dd/mm/yyyy'), 60);
+
+--PARTICIPA:
+
+INSERT INTO PARTICIPA VALUES(10, 10);
+INSERT INTO PARTICIPA VALUES(10, 30);
+INSERT INTO PARTICIPA VALUES(10, 50);
+INSERT INTO PARTICIPA VALUES(10, 190);
+INSERT INTO PARTICIPA VALUES(30, 210);
+INSERT INTO PARTICIPA VALUES(30, 110);
+INSERT INTO PARTICIPA VALUES(50, 10);
+INSERT INTO PARTICIPA VALUES(50, 130);
+INSERT INTO PARTICIPA VALUES(50, 210);
+INSERT INTO PARTICIPA VALUES(70, 170);
+INSERT INTO PARTICIPA VALUES(70, 90);
+INSERT INTO PARTICIPA VALUES(90,90);
+INSERT INTO PARTICIPA VALUES(90, 210);
+INSERT INTO PARTICIPA VALUES(110, 10);
+INSERT INTO PARTICIPA VALUES(110, 30);
+INSERT INTO PARTICIPA VALUES(130, 70);
+INSERT INTO PARTICIPA VALUES(130, 50);
+INSERT INTO PARTICIPA VALUES(150, 210);
+INSERT INTO PARTICIPA VALUES(150, 110);
+INSERT INTO PARTICIPA VALUES(170, 210);
+INSERT INTO PARTICIPA VALUES(170, 150);
+INSERT INTO PARTICIPA VALUES(170, 110);
+INSERT INTO PARTICIPA VALUES(170, 10);
+INSERT INTO PARTICIPA VALUES(190, 90);
+INSERT INTO PARTICIPA VALUES(210, 30);
+INSERT INTO PARTICIPA VALUES(210, 70);
+INSERT INTO PARTICIPA VALUES(210, 170);
+INSERT INTO PARTICIPA VALUES(230, 190);
+INSERT INTO PARTICIPA VALUES(230, 70);
+INSERT INTO PARTICIPA VALUES(230, 10);
+
+--GESTIONEAZA:
+
+INSERT INTO GESTIONEAZA VALUES(10, 100);
+INSERT INTO GESTIONEAZA VALUES(10,120);
+INSERT INTO GESTIONEAZA VALUES(30,100);
+INSERT INTO GESTIONEAZA VALUES(30,110);
+INSERT INTO GESTIONEAZA VALUES(50,140);
+INSERT INTO GESTIONEAZA VALUES(50,160);
+INSERT INTO GESTIONEAZA VALUES(70,160);
+INSERT INTO GESTIONEAZA VALUES(70,170);
+INSERT INTO GESTIONEAZA VALUES(90,160);
+INSERT INTO GESTIONEAZA VALUES(110,180);
+INSERT INTO GESTIONEAZA VALUES(130,220);
+INSERT INTO GESTIONEAZA VALUES(130,230);
+INSERT INTO GESTIONEAZA VALUES(150,250);
+INSERT INTO GESTIONEAZA VALUES(150,220);
+INSERT INTO GESTIONEAZA VALUES(170,290);
+INSERT INTO GESTIONEAZA VALUES(190,300);
+INSERT INTO GESTIONEAZA VALUES(210,300);
+INSERT INTO GESTIONEAZA VALUES(210,310);
+INSERT INTO GESTIONEAZA VALUES(210,320);
+INSERT INTO GESTIONEAZA VALUES(230,330);
+INSERT INTO GESTIONEAZA VALUES(230,300);
+
+
+--CERERE_ADOPTIE:
+
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 100, 10, 65, NULL, TO_DATE('11/09/2024', 'dd/mm/yyyy'), TO_DATE('09/09/2024', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 100, 10, 75, NULL, NULL, TO_DATE('11/05/2025', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 100, 70, 75, NULL, TO_DATE('13/11/2024', 'dd/mm/yyyy'), TO_DATE('12/10/2024', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 140, 50, 50, TO_DATE('11/11/2023', 'dd/mm/yyyy'), NULL, TO_DATE('11/09/2023', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 140, 90, 55, NULL, TO_DATE('09/03/2024', 'dd/mm/yyyy'), TO_DATE('01/03/2024', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 140, 110, 60, NULL, NULL, TO_DATE('11/04/2025', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 180, 130, 15, TO_DATE('11/02/2025', 'dd/mm/yyyy'), NULL, TO_DATE('11/01/2025', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 180, 10, 25, NULL, NULL, TO_DATE('21/11/2025', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 180, 210, 35, NULL, TO_DATE('15/03/2025', 'dd/mm/yyyy'), TO_DATE('01/03/2025', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 220, 70, 90, TO_DATE('11/05/2023', 'dd/mm/yyyy'), NULL, TO_DATE('11/03/2023', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 220, 30, 85, NULL, NULL, TO_DATE('11/11/2025', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 260, 150, 50, NULL, TO_DATE('11/07/2024', 'dd/mm/yyyy'),  TO_DATE('11/06/2024', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 260, 150, 120, NULL, NULL, TO_DATE('20/05/2025', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 300, 170, 125, NULL, TO_DATE('20/12/2024', 'dd/mm/yyyy'), TO_DATE('15/12/2024', 'dd/mm/yyyy'));
+INSERT INTO CERERE_ADOPTIE VALUES(SEQ_CER.NEXTVAL, 300, 190, 140, NULL, NULL, TO_DATE('01/12/2025', 'dd/mm/yyyy'));
+
+
+--RECENZIE:
+INSERT INTO RECENZIE VALUES(SEQ_REC.NEXTVAL, 10, 10, 8.5, TO_DATE('11/03/2025', 'dd/mm/yyyy'));
+INSERT INTO RECENZIE VALUES(SEQ_REC.NEXTVAL, 10, 70, 6.9, TO_DATE('11/01/2025', 'dd/mm/yyyy'));
+INSERT INTO RECENZIE VALUES(SEQ_REC.NEXTVAL, 20, 50, 9.1, TO_DATE('01/01/2024', 'dd/mm/yyyy'));
+INSERT INTO RECENZIE VALUES(SEQ_REC.NEXTVAL, 20, 90, 9.9, TO_DATE('12/03/2025', 'dd/mm/yyyy'));
+INSERT INTO RECENZIE VALUES(SEQ_REC.NEXTVAL, 30, 130, 6.4, TO_DATE('30/04/2025', 'dd/mm/yyyy'));
+INSERT INTO RECENZIE VALUES(SEQ_REC.NEXTVAL, 30, 10, 7.8, TO_DATE('11/03/2025', 'dd/mm/yyyy'));
+INSERT INTO RECENZIE VALUES(SEQ_REC.NEXTVAL, 40, 70, 8.3, TO_DATE('16/06/2023', 'dd/mm/yyyy'));
+INSERT INTO RECENZIE VALUES(SEQ_REC.NEXTVAL, 40, 30, 8.4, TO_DATE('25/12/2024', 'dd/mm/yyyy'));
+INSERT INTO RECENZIE VALUES(SEQ_REC.NEXTVAL, 50, 150, 9.9, TO_DATE('11/03/2025', 'dd/mm/yyyy'));
+INSERT INTO RECENZIE VALUES(SEQ_REC.NEXTVAL, 50, 110, 8.2, TO_DATE('12/09/2023', 'dd/mm/yyyy'));
+INSERT INTO RECENZIE VALUES(SEQ_REC.NEXTVAL, 60, 170, 5.5, TO_DATE('21/12/2024', 'dd/mm/yyyy'));
+INSERT INTO RECENZIE VALUES(SEQ_REC.NEXTVAL, 60, 190, 8.2, TO_DATE('22/03/2025', 'dd/mm/yyyy'));
+
+--EX 6
+CREATE TYPE angajati_performanti IS TABLE OF VARCHAR2(250);
+
+ALTER TABLE ADAPOST
+ADD angajati_performanti_c angajati_performanti
+NESTED TABLE angajati_performanti_c STORE AS tabel_angajati_performanti;
+
+CREATE OR REPLACE PROCEDURE Raport
+IS
+    TYPE raport_record IS RECORD
+    (
+        nume VARCHAR2(250),
+        nr_caini NUMBER
+    );
+    TYPE vector_adapost IS VARRAY(3) OF raport_record;
+    top3 vector_adapost := vector_adapost();
+    
+    TYPE lista_adapost IS TABLE OF NUMBER INDEX BY VARCHAR2(250);
+    lista_indexata lista_adapost;
+    
+    lista_angajati adapost.angajati_performanti_c%TYPE;
+    
+    i NUMBER;
+    v_nr_angajati NUMBER := 0;
+    elem VARCHAR2(250);
+    index_vect NUMBER := 1;
+BEGIN
+
+    DBMS_OUTPUT.PUT_LINE('----! RAPORT ADAPOSTURI !-----');
+    DBMS_OUTPUT.NEW_LINE;
+    
+    DBMS_OUTPUT.PUT_LINE('- Lista adaposturilor cu numarul de angajati nascuti incepand cu 1 ianuarie 1996 -');
+    
+    FOR rand IN(
+                SELECT ad.cod_adapost as cod_adapost, ad.nume as nume
+                FROM adapost ad
+                ) LOOP
+                
+        SELECT COUNT(*) INTO v_nr_angajati
+        FROM angajat ang
+        WHERE ang.cod_adapost = rand.cod_adapost AND ang.data_nasterii > TO_DATE('31/12/1995', 'dd/mm/yyyy');
+        
+        lista_indexata(rand.nume) := v_nr_angajati;
+    END LOOP;
+    
+    elem := lista_indexata.FIRST;
+    
+    WHILE elem IS NOT NULL LOOP
+        IF lista_indexata(elem) = 0 THEN
+            DBMS_OUTPUT.PUT_LINE('  In adapostul ' || elem || ' nu exista astfel de angajati.');
+        ELSIF lista_indexata(elem) = 1 THEN
+            DBMS_OUTPUT.PUT_LINE('  In adapostul ' || elem || ' exista un singur astfel de angajat.');
+        ELSIF MOD(lista_indexata(elem), 100) > 1 AND MOD(lista_indexata(elem), 100) < 20 THEN
+            DBMS_OUTPUT.PUT_LINE('  In adapostul ' || elem || ' sunt ' || lista_indexata(elem) || ' astfel de angajati.');
+        ELSE
+            DBMS_OUTPUT.PUT_LINE('  In adapostul ' || elem || ' sunt ' || lista_indexata(elem) || ' de astfel de angajati.');
+        END IF;
+        
+        elem := lista_indexata.NEXT(elem);
+    END LOOP;
+    
+    DBMS_OUTPUT.PUT_LINE('---------');
+    DBMS_OUTPUT.NEW_LINE;
+    
+    DBMS_OUTPUT.PUT_LINE('- Cele 3 adaposturi cu cei mai multi caini -');
+    
+    FOR rand IN(
+                    SELECT ad.nume as nume, COUNT(am.cod_animal) as nr_caini
+                    FROM adapost ad
+                    JOIN animal am ON am.cod_adapost = ad.cod_adapost
+                    JOIN rasa r ON r.cod_rasa = am.cod_rasa
+                    JOIN specie s ON s.cod_specie = r.cod_specie
+                    WHERE s.nume = 'Caine'
+                    GROUP BY ad.nume
+                    ORDER BY nr_caini DESC, ad.nume
+                    FETCH FIRST 3 ROWS ONLY
+                ) LOOP
+            top3.EXTEND;
+            top3(index_vect).nume := rand.nume;
+            top3(index_vect).nr_caini := rand.nr_caini;
+            index_vect := index_vect + 1;
+    END LOOP;
+    
+    FOR i IN top3.FIRST .. top3.LAST LOOP
+        IF MOD(top3(i).nr_caini, 100) < 20 AND MOD(top3(i).nr_caini, 100) > 1 THEN
+            DBMS_OUTPUT.PUT_LINE('  Locul ' || i || '-> In adapostul ' || top3(i).nume || ' sunt ' || top3(i).nr_caini || ' caini.');
+        ELSIF top3(i).nr_caini = 1 THEN
+            DBMS_OUTPUT.PUT_LINE('  Locul ' || i || '-> In adapostul ' || top3(i).nume || ' este un singur caine ');
+        ELSE
+            DBMS_OUTPUT.PUT_LINE('  Locul ' || i || '-> In adapostul ' || top3(i).nume || ' sunt ' || top3(i).nr_caini || ' de caini.');
+        END IF;
+    END LOOP;
+    
+    DBMS_OUTPUT.PUT_LINE('---------');
+    DBMS_OUTPUT.NEW_LINE;
+    
+    DBMS_OUTPUT.PUT_LINE('- Lista angajatilor performanti -');
+    
+    FOR adp IN(
+                SELECT ad.cod_adapost as cod, ad.nume as nume
+                FROM adapost ad
+                ) LOOP
+                
+            lista_angajati := angajati_performanti();
+            i := 1;
+            
+            FOR employee IN(
+                            SELECT ang.nume || ' ' || ang.prenume as nume
+                            FROM angajat ang
+                            JOIN gestioneaza g on g.cod_angajat = ang.cod_angajat
+                            WHERE ang.cod_adapost = adp.cod
+                            GROUP BY ang.nume, ang.prenume
+                            ) LOOP
+                            
+                lista_angajati.EXTEND;
+                lista_angajati(i) := employee.nume;
+                i := i + 1;
+            END LOOP;
+            UPDATE adapost
+            SET angajati_performanti_c = lista_angajati
+            WHERE cod_adapost = adp.cod;
+            
+            IF lista_angajati.COUNT = 0 THEN
+                DBMS_OUTPUT.PUT_LINE('In adapostul ' || adp.nume || ' nu sunt astfel de angajati');
+  
+            ELSIF lista_angajati.COUNT = 1 THEN
+                DBMS_OUTPUT.PUT_LINE('In adapostul ' || adp.nume || ' numele acestui angajat este ' || lista_angajati(1));
+            ELSE
+                DBMS_OUTPUT.PUT_LINE('In adapostul ' || adp.nume || ' numele angajatilor sunt: ');
+                FOR i IN lista_angajati.FIRST .. lista_angajati.LAST LOOP
+                    DBMS_OUTPUT.PUT_LINE('  Nume: ' || lista_angajati(i));
+                END LOOP;
+            END IF;
+            
+            DBMS_OUTPUT.NEW_LINE;
+                     
+    END LOOP;
+END;
+
+BEGIN
+    Raport();
+END;
+
+
+--cerinta 7
+
+CREATE OR REPLACE PROCEDURE Raport_Veterinari IS
+
+    CURSOR c_veterinar IS
+        SELECT
+            ang.cod_angajat,
+            ang.nume || ' ' || ang.prenume as nume,
+            ang.salariu,
+            TRUNC((SYSDATE - ang.data_angajarii) / 7) as saptamani_functie,
+            ang.data_nasterii,
+            vet.specializare,
+            ad.nume,
+            COUNT(DISTINCT p.cod_animal) as nr_animale,
+            COUNT(p.cod_veterinar) as nr_tratamente
+            FROM angajat ang
+            JOIN veterinar vet ON vet.cod_veterinar = ang.cod_angajat
+            LEFT JOIN primeste p ON p.cod_veterinar = vet.cod_veterinar
+            JOIN adapost ad ON ad.cod_adapost = ang.cod_adapost
+            WHERE ang.cod_adapost IN(
+                SELECT anm.cod_adapost
+                FROM animal anm
+                JOIN rasa r ON r.cod_rasa = anm.cod_rasa
+                JOIN specie s ON s.cod_specie = r.cod_specie
+                WHERE s.nume = 'Caine'
+            )
+            GROUP BY ang.cod_angajat, ang.nume, ang.prenume, ang.salariu, 
+                 ang.data_angajarii, ang.data_nasterii, vet.specializare, ad.nume;
+
+    CURSOR c_animal(v_cod_veterinar veterinar.cod_veterinar%TYPE) IS
+        SELECT
+            am.nume as nume,
+            am.greutate as greutate,
+            am.data_nasterii as data_nasterii,
+            r.nume as nume_rasa,
+            s.nume as nume_specie,
+            COUNT(p.cod_tratament) AS nr_tratamente,
+            (
+                SELECT MAX(p2.data_aplicarii)
+                FROM primeste p2
+                WHERE p2.cod_animal = am.cod_animal
+            ) AS ultimul_tratament
+            FROM animal am
+            JOIN primeste p ON p.cod_animal = am.cod_animal
+            JOIN rasa r ON r.cod_rasa = am.cod_rasa
+            JOIN specie s ON s.cod_specie = r.cod_specie
+            WHERE p.cod_veterinar = v_cod_veterinar
+            GROUP BY am.cod_animal, am.nume, am.greutate, am.data_nasterii, r.nume, s.nume;
+    
+    v_ang_cod angajat.cod_angajat%TYPE;
+    v_ang_nume angajat.nume%TYPE;
+    v_ang_salariu angajat.salariu%TYPE;
+    v_ang_sapt NUMBER;
+    v_ang_dataNasterii angajat.data_nasterii%TYPE;
+    v_vet_specializare veterinar.specializare%TYPE;
+    v_ad_nume adapost.nume%TYPE;
+    v_vet_anim NUMBER;
+    v_vet_trt NUMBER;
+    
+    cnt NUMBER := 0;
+    
+BEGIN
+    OPEN c_veterinar;
+    LOOP
+        FETCH c_veterinar INTO v_ang_cod, v_ang_nume, v_ang_salariu,
+        v_ang_sapt, v_ang_dataNasterii, v_vet_specializare, v_ad_nume, v_vet_anim,
+        v_vet_trt;
+        EXIT WHEN c_veterinar%NOTFOUND;
+        
+        IF v_ang_dataNasterii < TO_DATE('01/01/1996', 'dd/mm/yyyy') THEN
+        
+            IF v_vet_trt > 0 THEN
+            
+                cnt := 0;
+                DBMS_OUTPUT.PUT_LINE('-----> Veterinarul ' || v_ang_nume);
+                DBMS_OUTPUT.PUT_LINE(' -are salariul de ' || v_ang_salariu || ' RON');
+
+                IF v_ang_sapt = 1 THEN
+                    DBMS_OUTPUT.PUT_LINE(' -a muncit o saptamana la adapostul ' || v_ad_nume);
+                ELSIF MOD(v_ang_sapt, 100) > 1 AND MOD(v_ang_sapt, 100) < 20 THEN
+                    DBMS_OUTPUT.PUT_LINE(' -a muncit ' || v_ang_sapt || ' saptamani la adapostul ' || v_ad_nume);
+                ELSIF MOD(v_ang_sapt, 100) > 19 THEN
+                    DBMS_OUTPUT.PUT_LINE(' -a muncit ' || v_ang_sapt || ' de saptamani la adapostul ' || v_ad_nume);
+                ELSE
+                    DBMS_OUTPUT.PUT_LINE(' -nu a muncit nicio saptamana');
+                END IF;
+
+                DBMS_OUTPUT.PUT_LINE(' -este specializat in ' || v_vet_specializare);
+
+                IF v_vet_anim = 1 THEN
+                    DBMS_OUTPUT.PUT_LINE(' -a tratat un singur animal');
+                ELSIF MOD(v_vet_anim, 100) > 1 AND MOD(v_vet_anim, 100) < 20 THEN
+                    DBMS_OUTPUT.PUT_LINE(' -a tratat ' || v_vet_anim || ' animale');
+                ELSIF MOD(v_vet_anim, 100) > 19 THEN
+                    DBMS_OUTPUT.PUT_LINE(' -a tratat ' || v_vet_anim || ' de animale');
+                END IF;
+                
+                IF v_vet_trt = 1 THEN
+                    DBMS_OUTPUT.PUT_LINE(' -a aplicat un singur tratament');
+                ELSIF MOD(v_vet_trt, 100) > 1 AND MOD(v_vet_trt, 100) < 20 THEN
+                    DBMS_OUTPUT.PUT_LINE(' -a aplicat ' || v_vet_trt || ' tratamente');
+                ELSIF MOD(v_vet_trt, 100) > 19 THEN
+                    DBMS_OUTPUT.PUT_LINE(' -a aplicat ' || v_vet_trt || ' de tratamente');
+                END IF;
+
+                DBMS_OUTPUT.PUT_LINE(' """"""""" ');
+                
+
+                FOR v_animal IN c_animal(v_ang_cod) LOOP
+                    IF v_animal.greutate >= 0.5 AND (UPPER(v_animal.nume) LIKE '%A%' OR UPPER(v_animal.nume) LIKE '%O%') THEN
+
+                        cnt := cnt + 1;
+
+                        DBMS_OUTPUT.PUT_LINE('  !-! Animalul pe nume ' || v_animal.nume || ' !-!');
+
+                        IF v_animal.greutate <  1 THEN
+                            DBMS_OUTPUT.PUT_LINE('     -cantareste 0' || v_animal.greutate || ' kilograme');
+                        ELSE
+                            DBMS_OUTPUT.PUT_LINE('     -cantareste ' || v_animal.greutate || ' kilograme');
+                        END IF;
+
+                        DBMS_OUTPUT.PUT_LINE('     -s-a nascut pe data de ' || TO_CHAR(v_animal.data_nasterii, 'dd/mm/yyyy'));
+                        DBMS_OUTPUT.PUT_LINE('     -face parte din specia ' || v_animal.nume_specie);
+                        DBMS_OUTPUT.PUT_LINE('     -si este rasa ' || v_animal.nume_rasa);
+
+                        IF v_animal.nr_tratamente = 1 THEN
+                            DBMS_OUTPUT.PUT_LINE('     -a fost tratat o data de veterinarul curent');
+                        ELSIF MOD(v_animal.nr_tratamente, 100) > 1 AND MOD(v_animal.nr_tratamente, 100) < 20 THEN
+                            DBMS_OUTPUT.PUT_LINE('     -a fost tratata de ' || v_animal.nr_tratamente || ' ori de veterinarul curent');
+                        ELSIF MOD(v_animal.nr_tratamente, 100) > 19 THEN
+                            DBMS_OUTPUT.PUT_LINE('     -a fost tratata de ' || v_animal.nr_tratamente || ' de ori de veterinarul curent');
+                        END IF;
+
+                        DBMS_OUTPUT.PUT_LINE('     -ultimul tratament a avut loc pe data de ' || TO_CHAR(v_animal.ultimul_tratament, 'dd/mm/yyyy')); 
+                        
+                    END IF;
+                END LOOP;
+                
+                IF cnt = 0 THEN
+                    DBMS_OUTPUT.PUT_LINE('Veterinarul ' || v_ang_nume || ' nu a tratat animale care sa corespunda cerintelor din enunt'); 
+        	END IF;
+            ELSE
+                DBMS_OUTPUT.PUT_LINE('Veterinarul ' || v_ang_nume || ' nu a tratat animale');
+            END IF;
+        ELSE
+             DBMS_OUTPUT.PUT_LINE('Veterinarul ' || v_ang_nume || ' s-a nascut dupa anul 1995');
+        END IF;
+           
+    DBMS_OUTPUT.NEW_LINE;
+    END LOOP;
+    
+    CLOSE c_veterinar;
+END;
+
+BEGIN
+    Raport_Veterinari();
+END;
+
+
+--8
+
+CREATE OR REPLACE FUNCTION Cost_Animal
+(v_nume animal.nume%TYPE)
+RETURN NUMBER
+IS
+    v_cost_total NUMBER := 0;
+    v_cost_trt NUMBER := 0;
+    v_cost_hrana NUMBER := 0;
+    v_cost_special NUMBER := 0;
+    v_nume_specie specie.nume%TYPE;
+    v_greutate animal.greutate%TYPE;
+    v_data_intrare animal.data_intrarii%TYPE;
+    v_nr_luni NUMBER;
+    v_data_adoptie cerere_adoptie.data_aprobarii%TYPE;
+    exceptie_adoptie EXCEPTION;
+    v_start DATE;
+    v_sfarsit DATE;
+ 
+BEGIN
+    SELECT s.nume, am.greutate, am.data_intrarii, c.data_aprobarii
+    INTO v_nume_specie, v_greutate, v_data_intrare, v_data_adoptie
+    FROM animal am
+    JOIN rasa r ON r.cod_rasa = am.cod_rasa
+    JOIN specie s ON s.cod_specie = r.cod_specie
+    LEFT JOIN cerere_adoptie c ON (c.cod_animal = am.cod_animal AND c.data_aprobarii IS NOT NULL)
+    WHERE am.nume = v_nume;
+    
+    IF v_data_adoptie < ADD_MONTHS(SYSDATE, -6) AND v_data_adoptie IS NOT NULL THEN
+        RAISE exceptie_adoptie;
+    END IF;
+    
+    FOR rand IN(SELECT am.cod_animal as cod_animal, am.nume as nume_animal,
+                    p.cod_animal as cod_animal_primeste, p.cod_tratament as cod_tratament_primeste, t.cod_tratament as cod_tratament_tratament, t.tip as tip 
+                FROM primeste p
+                JOIN animal am ON p.cod_animal = am.cod_animal
+                JOIN tratament t ON t.cod_tratament = p.cod_tratament
+                WHERE am.nume = v_nume) LOOP
+            
+            IF rand.tip LIKE 'Vaccin%' THEN
+                v_cost_trt := v_cost_trt + 150;
+            ELSIF rand.tip LIKE 'Deparazitare%' THEN
+                v_cost_trt := v_cost_trt + 80;
+            ELSIF rand.tip = 'Castrare' OR rand.tip = 'Sterilizare' THEN
+                v_cost_trt := v_cost_trt + 300;
+            ELSIF rand.tip = 'Analize de sange' THEN
+                v_cost_trt := v_cost_trt + 100;
+            END IF;
+    END LOOP;
+    v_start := GREATEST(ADD_MONTHS(SYSDATE, -6), v_data_intrare);
+    v_sfarsit := LEAST(SYSDATE, NVL(v_data_adoptie, SYSDATE));
+    
+    v_nr_luni := TRUNC(MONTHS_BETWEEN(v_sfarsit, v_start));
+    
+    IF v_nume_specie = 'Caine' THEN
+        v_cost_hrana := 15 * v_nr_luni * v_greutate;
+    ELSIF v_nume_specie = 'Pisica' THEN
+        v_cost_hrana := 12 * v_nr_luni * v_greutate;
+    ELSE
+        v_cost_hrana := 10 * v_nr_luni * v_greutate;
+    END IF;
+    
+    IF v_greutate >= 20 THEN
+        v_cost_hrana := v_cost_hrana + v_nr_luni * 300;
+    END IF;
+  
+    v_cost_total := v_cost_hrana + v_cost_trt;
+    
+    RETURN v_cost_total;
+    
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(-20000, 'Nu exita animal cu numele dat');
+        WHEN TOO_MANY_ROWS THEN
+            RAISE_APPLICATION_ERROR(-20001, 'Sunt prea multe animale cu numele dat');
+        WHEN exceptie_adoptie THEN
+            RAISE_APPLICATION_ERROR(-20003, 'Animalul a fost adoptat de mai mult de 6 luni');
+        WHEN OTHERS THEN
+            RAISE_APPLICATION_ERROR(-20002, 'Alta eroare!');
+END Cost_Animal;
+
+DECLARE 
+    v_nume animal.nume%TYPE := '&p';
+BEGIN
+     DBMS_OUTPUT.PUT_LINE('Costul total de intretinere al animalului ' || v_nume || ' este ' || Cost_Animal(v_nume) || ' RON');
+END;
+
+--ex9
+
+CREATE OR REPLACE PROCEDURE ex9
+(v_nume_rasa rasa.nume%TYPE, v_nume_tratament tratament.tip%TYPE)
+IS
+    nr_tratament_neomologat NUMBER := 0;
+    lipsa_istoric NUMBER := 0;
+    v_cod_specie specie.cod_specie%TYPE;
+    v_cod_rasa rasa.cod_rasa%TYPE := 0;
+    v_cod_trt tratament.cod_tratament%TYPE := 0;
+    v_cod NUMBER;
+    exista_rasa NUMBER;
+    exceptie_tratament_neomologat EXCEPTION;
+    exceptie_lipsa_istoric EXCEPTION;
+    exceptie_dateR EXCEPTION;
+    exceptie_dateT EXCEPTION;
+    exceptie_dateRT EXCEPTION;
+BEGIN    
+
+    SELECT COUNT(*) INTO v_cod_rasa
+    FROM rasa r
+    WHERE r.nume = v_nume_rasa;
+    
+    SELECT COUNT(*) INTO v_cod_trt
+    FROM tratament t
+    WHERE t.tip = v_nume_tratament;
+    
+    IF v_cod_trt = 0 AND v_cod_rasa = 0 THEN
+        RAISE exceptie_dateRT;
+    ELSIF v_cod_trt = 0 THEN
+        RAISE exceptie_dateT;
+    ELSIF v_cod_rasa = 0 THEN
+        RAISE exceptie_dateR;
+    END IF;
+    
+    SELECT s.cod_specie INTO v_cod_specie
+    FROM specie s
+    JOIN rasa r ON r.cod_specie = s.cod_specie
+    WHERE r.nume = v_nume_rasa;
+      
+    SELECT COUNT(*) into nr_tratament_neomologat
+    FROM este_pentru ep
+    JOIN tratament t ON t.cod_tratament = ep.cod_tratament
+    WHERE ep.cod_specie = v_cod_specie AND t.tip = v_nume_tratament;
+    
+    IF nr_tratament_neomologat = 0 THEN 
+        RAISE exceptie_tratament_neomologat;
+    END IF;
+    
+    SELECT COUNT(*)
+    INTO lipsa_istoric
+    FROM primeste p
+    JOIN animal am ON am.cod_animal = p.cod_animal
+    JOIN rasa r ON am.cod_rasa = r.cod_rasa
+    JOIN tratament t ON p.cod_tratament = t.cod_tratament
+    WHERE r.nume = v_nume_rasa AND t.tip = v_nume_tratament;
+    
+    IF lipsa_istoric = 0 THEN 
+        RAISE exceptie_lipsa_istoric;
+    END IF;
+    
+    FOR rand IN(
+                SELECT DISTINCT(anm.nume) as nume_animal, anm.greutate as greutate, anm.data_nasterii as data_nasterii, 
+                    ang.nume as nume_angajat, anm.gen as gen
+                FROM animal anm
+                JOIN rasa r ON r.cod_rasa = anm.cod_rasa
+                JOIN primeste p ON anm.cod_animal = p.cod_animal
+                JOIN tratament t ON t.cod_tratament = p.cod_tratament
+                JOIN veterinar v ON  v.cod_veterinar = p.cod_veterinar
+                JOIN angajat ang ON ang.cod_angajat = v.cod_veterinar
+                WHERE r.nume = v_nume_rasa AND t.tip = v_nume_tratament
+                ) LOOP
+            IF rand.gen = 'M' THEN
+                DBMS_OUTPUT.PUT_LINE('Numele animalului este ' || rand.nume_animal || ', cantareste ' 
+                                    || rand.greutate || ' kg, are ' || TRUNC((SYSDATE - rand.data_nasterii) / 7) || ' saptamani si este mascul;');
+            ELSIF rand.gen = 'F' THEN
+                DBMS_OUTPUT.PUT_LINE('Numele animalului este ' || rand.nume_animal || ', cantareste ' 
+                                    || rand.greutate || ' kg, are ' || TRUNC((SYSDATE - rand.data_nasterii) / 7) || ' saptamani si este femela;');
+            END IF;
+    END LOOP;
+    
+    EXCEPTION
+        WHEN exceptie_tratament_neomologat THEN
+            RAISE_APPLICATION_ERROR(-20005, 'acest tratament nu este pentru aceasta rasa');
+        WHEN exceptie_lipsa_istoric THEN
+            RAISE_APPLICATION_ERROR(-20004, 'acest tratament nu a fost aplicat acestei rase');
+        WHEN exceptie_dateR THEN
+            RAISE_APPLICATION_ERROR(-20002, 'nu exista aceasta rasa in baza de date');
+        WHEN exceptie_dateT THEN
+            RAISE_APPLICATION_ERROR(-20008, 'nu exista acest tratament in baza de date');
+        WHEN exceptie_dateRT THEN
+            RAISE_APPLICATION_ERROR(-20007, 'nu exista aceste date in baza de date');
+        WHEN OTHERS THEN
+            RAISE_APPLICATION_ERROR(-20006, 'alta eroare');
+END ex9;
+
+DECLARE
+    p_nume_rasa VARCHAR2(250) := '&nume_rasa';
+    p_nume_tratament VARCHAR2(250) := '&nume_tratament';
+BEGIN
+    ex9(p_nume_rasa, p_nume_tratament);
+END;
+
+
+--ex10
+
+CREATE OR REPLACE TRIGGER trg_salariu
+AFTER UPDATE OR INSERT ON angajat
+DECLARE
+    TYPE tab_salariu IS RECORD(
+        nume VARCHAR2(250),
+        suma_sal_final NUMBER
+    );
+    TYPE t_tab_salariu IS TABLE of tab_salariu;
+    v_tab_salariu t_tab_salariu;
+BEGIN
+    SELECT ad.nume, SUM(ang.salariu) 
+    BULK COLLECT INTO v_tab_salariu
+    FROM angajat ang
+    JOIN adapost ad On ad.cod_adapost = ang.cod_adapost
+    GROUP BY ad.nume
+    HAVING SUM(ang.salariu) > 65000;
+    
+    IF v_tab_salariu.COUNT > 0 THEN
+        FOR i IN 1..v_tab_salariu.COUNT LOOP
+            DBMS_OUTPUT.PUT_LINE('Nume: ' || v_tab_salariu(i).nume || ' suma modificata: ' ||  v_tab_salariu(i).suma_sal_final);
+        END LOOP;
+        RAISE_APPLICATION_ERROR(-20001, 'Comanda a esuat, adaposturile in care suma s-a depasit
+        se gasesc in DBMS OUTPUT');
+    END IF;
+END;
+
+BEGIN
+ INSERT INTO angajat VALUES(seq_ang.NEXTVAL, 30, 'Andrei', 'Andrei', 'a@gmail.com', 10000, 'Programator', '0723932354',
+TO_DATE('29/03/2001', 'dd/mm/yyyy'), TO_DATE('29/03/2025', 'dd/mm/yyyy'));
+ INSERT INTO angajat VALUES(seq_ang.NEXTVAL, 30, 'Alex', 'Andrei', 'b@gmail.com', 10000, 'Inginer', '0723932351',
+TO_DATE('29/03/2002', 'dd/mm/yyyy'), TO_DATE('29/03/2025', 'dd/mm/yyyy'));
+END;
+
+UPDATE angajat set salariu = salariu * 2 WHERE cod_adapost IN (20, 30);
+
+
+--ex11
+CREATE OR REPLACE TRIGGER trg_functie
+BEFORE INSERT OR UPDATE ON ANGAJAT
+FOR EACH ROW
+DECLARE
+    diferenta NUMBER;
+    procent NUMBER(10, 3);
+    varsta_angajare NUMBER;
+    sal_min_ingrijitor NUMBER := 3300;
+    sal_min_veterinar NUMBER := 7000;
+    sal_min_administrator NUMBER := 10000;
+    
+BEGIN
+    IF UPDATING THEN
+        IF UPDATING('salariu') AND NOT UPDATING('functie') THEN 
+            IF :NEW.salariu > :OLD.salariu THEN
+                diferenta := :NEW.salariu - :OLD.salariu;
+                procent := (diferenta * 100) / :OLD.salariu;
+                IF procent >= 40 THEN
+                    RAISE_APPLICATION_ERROR(-20010, 'CRESTERE PREA MARE DE SALARIU');
+                END IF;
+            ELSIF :NEW.salariu < :OLD.salariu THEN
+                diferenta := :OLD.salariu - :NEW.salariu;
+                procent := (diferenta * 100) / :OLD.salariu;
+                IF procent >= 10 THEN
+                    RAISE_APPLICATION_ERROR(-20011, 'SCADERE PREA MARE DE SALARIU');
+                END IF;
+            END IF;
+        END IF; 
+        
+        IF :NEW.salariu < sal_min_ingrijitor AND (:OLD.functie = 'Ingrijitor' OR :NEW.functie = 'Ingrijitor') THEN
+            RAISE_APPLICATION_ERROR(-20015, 'SALARIUL ESTE PREA MIC PENTRU UN INGRIJITOR');
+        ELSIF :NEW.salariu < sal_min_veterinar AND (:OLD.functie = 'Veterinar' OR :NEW.functie = 'Veterinar') THEN
+            RAISE_APPLICATION_ERROR(-20016, 'SALARIUL ESTE PREA MIC PENTRU UN VETERINAR');
+        ELSIF :NEW.salariu < sal_min_administrator AND (:OLD.functie = 'Administrator' OR :NEW.functie = 'Administrator') THEN
+            RAISE_APPLICATION_ERROR(-20017, 'SALARIUL ESTE PREA MIC PENTRU UN ADMINISTRATOR');
+        END IF;
+    
+    ELSIF INSERTING THEN
+        varsta_angajare := TRUNC(MONTHS_BETWEEN(SYSDATE, :NEW.data_nasterii) / 12);
+        IF varsta_angajare < 18 THEN
+            RAISE_APPLICATION_ERROR(-20012, 'ACEST OM ESTE PREA MIC PENTRU A FI ANGAJAT');
+        END IF;
+        
+        IF :NEW.functie = 'Ingrijitor' AND :NEW.salariu < sal_min_ingrijitor THEN
+            RAISE_APPLICATION_ERROR(-20013, 'SALARIUL ESTE PREA MIC PENTRU UN ' || UPPER(:NEW.functie));
+        ELSIF :NEW.functie = 'Veterinar' AND :NEW.salariu < sal_min_veterinar THEN
+            RAISE_APPLICATION_ERROR(-20013, 'SALARIUL ESTE PREA MIC PENTRU UN ' || UPPER(:NEW.functie));
+        ELSIF :NEW.functie = 'Administrator' AND :NEW.salariu < sal_min_administrator THEN
+            RAISE_APPLICATION_ERROR(-20013, 'SALARIUL ESTE PREA MIC PENTRU UN ' || UPPER(:NEW.functie));
+        END IF;
+    END IF;
+END;
+
+INSERT INTO angajat VALUES(seq_ang.NEXTVAL, 10, 'Andrei', 'Andrei', 'a@gmail.com', 6000, 'Veterinar', '0723932354',
+TO_DATE('29/03/2002', 'dd/mm/yyyy'), TO_DATE('29/03/2025', 'dd/mm/yyyy'));
+UPDATE angajat SET functie = 'Administrator' WHERE cod_angajat = 150;
+INSERT INTO angajat VALUES(seq_ang.NEXTVAL, 10, 'Andrei', 'Andrei', 'a@gmail.com', 6000, 'Programator', '0723932354',
+TO_DATE('29/03/2013', 'dd/mm/yyyy'), TO_DATE('29/03/2025', 'dd/mm/yyyy'));
+UPDATE angajat SET salariu = salariu + 0.85 * salariu WHERE cod_angajat = 110;
+UPDATE angajat SET salariu = 3200 WHERE cod_angajat = 150;
+
+--ex12
+CREATE OR REPLACE TRIGGER trigger_gardian
+BEFORE CREATE OR DROP OR ALTER ON SCHEMA
+DECLARE
+    v_zi_saptamanii VARCHAR2(1);
+    v_ora NUMBER;
+BEGIN
+    v_zi_saptamanii := TO_CHAR(SYSDATE, 'D');
+    v_ora := TO_NUMBER(TO_CHAR(SYSDATE, 'HH24'));
+    IF  v_zi_saptamanii IN ('1', '7') OR v_ora NOT BETWEEN 9 AND 16
+    THEN
+        IF NOT(ORA_SYSEVENT IN ('CREATE', 'ALTER', 'DROP') AND ORA_DICT_OBJ_TYPE = 'TABLE' AND UPPER(ORA_DICT_OBJ_NAME) LIKE 'TMP%') THEN
+            RAISE_APPLICATION_ERROR(-20006, 'OPERATIILE DDL NU POT FI EFECTUATE
+            IN AFARA PROGRAMULUI, PUTETI LUCRA DECAT CU TABELE DE TEST');
+        END IF;
+    END IF;
+END;
+
+
+
