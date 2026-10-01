@@ -1225,5 +1225,315 @@ BEGIN
     END IF;
 END;
 
+--ex13 MARIRE
+CREATE OR REPLACE PACKAGE pachet_ex13 AS
+    TYPE info_animal IS RECORD( 
+        cod_animal   animal.cod_animal%TYPE,
+        nume_animal  animal.nume%TYPE,
+        nume_specie  specie.nume%TYPE,
+        nume_rasa    rasa.nume%TYPE,
+        greutate     animal.greutate%TYPE,
+        zile_sedere  NUMBER);
+
+    TYPE lista_animale IS TABLE OF info_animal INDEX BY PLS_INTEGER;
+
+    FUNCTION zile_sedere(v_cod_animal animal.cod_animal%TYPE) 
+        RETURN NUMBER;
+
+    FUNCTION status_cerere(v_cod_cerere cerere_adoptie.cod_cerere%TYPE) 
+        RETURN VARCHAR2;
+
+    PROCEDURE afiseaza_animale_disponibile(v_cod_adapost adapost.cod_adapost%TYPE);
+
+    PROCEDURE inregistreaza_cerere(
+        v_cod_adoptator adoptator.cod_adoptator%TYPE,
+        v_cod_animal animal.cod_animal%TYPE);
+
+    PROCEDURE solutioneaza_cerere(
+        v_cod_cerere cerere_adoptie.cod_cerere%TYPE,
+        v_cod_administrator administrator.cod_administrator%TYPE,
+        v_decizie CHAR);
+END;
+
+CREATE OR REPLACE PACKAGE pachet_ex13 AS
+    TYPE info_animal IS RECORD( 
+        cod_animal   animal.cod_animal%TYPE,
+        nume_animal  animal.nume%TYPE,
+        nume_specie  specie.nume%TYPE,
+        nume_rasa    rasa.nume%TYPE,
+        greutate     animal.greutate%TYPE,
+        zile_sedere  NUMBER);
+
+    TYPE lista_animale IS TABLE OF info_animal INDEX BY PLS_INTEGER;
+
+    FUNCTION zile_sedere(v_cod_animal animal.cod_animal%TYPE) 
+        RETURN NUMBER;
+
+    FUNCTION status_cerere(v_cod_cerere cerere_adoptie.cod_cerere%TYPE) 
+        RETURN VARCHAR2;
+
+    PROCEDURE afiseaza_animale_disponibile(v_cod_adapost adapost.cod_adapost%TYPE);
+
+    PROCEDURE inregistreaza_cerere(
+        v_cod_adoptator adoptator.cod_adoptator%TYPE,
+        v_cod_animal animal.cod_animal%TYPE);
+
+    PROCEDURE solutioneaza_cerere(
+        v_cod_cerere cerere_adoptie.cod_cerere%TYPE,
+        v_cod_administrator administrator.cod_administrator%TYPE,
+        v_decizie CHAR);
+END;
+
+CREATE OR REPLACE PACKAGE BODY pachet_ex13 AS
+    FUNCTION zile_sedere
+    (v_cod_animal animal.cod_animal%TYPE)
+    RETURN NUMBER
+    IS
+        v_data_intrare animal.data_intrarii%TYPE;
+        v_data_iesire cerere_adoptie.data_aprobarii%TYPE;
+    BEGIN
+        SELECT am.data_intrarii,(SELECT MAX(c.data_aprobarii) FROM cerere_adoptie c WHERE c.cod_animal = am.cod_animal)
+        INTO v_data_intrare, v_data_iesire
+        FROM animal am
+        WHERE am.cod_animal = v_cod_animal;
+        
+        RETURN TRUNC(NVL(v_data_iesire, SYSDATE) - v_data_intrare);
+        
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(-20000, 'Nu exista animal cu acest cod in adapost');
+            WHEN OTHERS THEN
+                RAISE_APPLICATION_ERROR(-20001, 'Altfel de eroare');
+    END;
+    
+    FUNCTION status_cerere
+    (v_cod_cerere cerere_adoptie.cod_cerere%TYPE)
+    RETURN VARCHAR2
+    IS
+        v_status VARCHAR2(255);
+        v_data_aprobarii cerere_adoptie.data_aprobarii%TYPE;
+        v_data_respingerii cerere_adoptie.data_respingerii%TYPE;
+    BEGIN
+        SELECT c.data_aprobarii, c.data_respingerii INTO v_data_aprobarii, v_data_respingerii
+        FROM cerere_adoptie c
+        WHERE c.cod_cerere = v_cod_cerere;
+        
+        IF v_data_aprobarii IS NOT NULL THEN
+            v_status := 'APROBATA';
+            RETURN v_status;
+        ELSIF v_data_respingerii IS NOT NULL THEN
+            v_status := 'RESPINSA';
+            RETURN v_status;
+        ELSIF v_data_respingerii IS NULL AND v_data_aprobarii IS NULL THEN
+            v_status := 'IN_ASTEPTARE';
+            RETURN v_status;
+        END IF;
+        
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(-20002, 'Nu exista cerere cu codul cerut');
+            WHEN OTHERS THEN
+                RAISE_APPLICATION_ERROR(-20003, 'Alta eroare');
+    END;
+    PROCEDURE afiseaza_animale_disponibile
+    (v_cod_adapost adapost.cod_adapost%TYPE)
+    IS
+        v_lista_animale lista_animale;
+        v_nume_adapost adapost.nume%TYPE;
+        exista_adapost NUMBER;
+        exceptie_animal EXCEPTION;
+    BEGIN
+        SELECT am.cod_animal, am.nume, s.nume, r.nume, am.greutate, pachet_ex13.zile_sedere(am.cod_animal)
+        BULK COLLECT INTO v_lista_animale
+        FROM animal am
+        JOIN rasa r ON r.cod_rasa = am.cod_rasa
+        JOIN specie s ON r.cod_specie = s.cod_specie
+        WHERE am.cod_adapost = v_cod_adapost
+        ORDER BY am.nume;
+        
+        SELECT COUNT(*) INTO exista_adapost
+        FROM adapost ad
+        WHERE ad.cod_adapost = v_cod_adapost;
+        
+        IF exista_adapost = 0 THEN
+            RAISE NO_DATA_FOUND;
+        END IF;
+        
+        SELECT ad.nume INTO v_nume_adapost
+        FROM adapost ad
+        WHERE ad.cod_adapost = v_cod_adapost;
+        
+        IF v_lista_animale.COUNT = 0 THEN
+            RAISE exceptie_animal;
+        ELSE
+            DBMS_OUTPUT.PUT_LINE('ANIMALELE DISPONIBILE IN ADAPOSTUL ' || v_nume_adapost || ' SUNT: ');
+            FOR i IN 1..v_lista_animale.COUNT LOOP
+                    DBMS_OUTPUT.PUT_LINE(
+                    '  [' || v_lista_animale(i).cod_animal || '] ' || v_lista_animale(i).nume_animal||
+                    ' - ' || v_lista_animale(i).nume_specie || ', rasa ' || v_lista_animale(i).nume_rasa ||
+                    ', ' || v_lista_animale(i).greutate || ' kg, ' ||
+                    v_lista_animale(i).zile_sedere || ' zile in adapost');
+            END LOOP;
+        END IF;
+        
+        EXCEPTION
+            WHEN exceptie_animal THEN
+                RAISE_APPLICATION_ERROR(-20005, 'Nu exista animale in acest adapost');
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(-20006, 'Nu exista acest adapost');
+            WHEN OTHERS THEN
+                RAISE_APPLICATION_ERROR(-20003, 'Alta eroare'); 
+    END;
+    
+    
+    PROCEDURE inregistreaza_cerere
+    (v_cod_adoptator adoptator.cod_adoptator%TYPE,
+     v_cod_animal animal.cod_animal%TYPE)
+    IS
+        exista_adoptator NUMBER;
+        exista_animal NUMBER;
+        a_fost_adoptat NUMBER;
+        deja_adoptat EXCEPTION;
+        exista_cerere_in_asteptare EXCEPTION;
+        exista_cerere NUMBER;
+        cod_noua_cerere cerere_adoptie.cod_cerere%TYPE;
+    BEGIN
+        SELECT COUNT(*) INTO exista_adoptator
+        FROM adoptator ad
+        WHERE ad.cod_adoptator = v_cod_adoptator;
+        
+        SELECT COUNT(*) INTO exista_animal
+        FROM animal am
+        WHERE am.cod_animal = v_cod_animal;
+        
+        IF exista_adoptator = 0 OR exista_animal = 0 THEN
+            RAISE NO_DATA_FOUND;
+        END IF;
+            
+        FOR rand IN(SELECT am.cod_adapost FROM animal am WHERE am.cod_animal = v_cod_animal) LOOP
+            IF rand.cod_adapost IS NULL THEN
+                RAISE deja_adoptat;
+            END IF;
+        END LOOP;
+        
+        SELECT COUNT(*) INTO exista_cerere
+        FROM cerere_adoptie c
+        WHERE c.cod_animal = v_cod_animal
+        AND c.cod_adoptator = v_cod_adoptator
+        AND c.data_respingerii IS NULL
+        AND c.data_aprobarii IS NULL;
+        
+        IF exista_cerere > 0 THEN
+            RAISE exista_cerere_in_asteptare;
+        END IF;
+        
+        INSERT INTO cerere_adoptie VALUES
+        (seq_cer.NEXTVAL, NULL, v_cod_adoptator, v_cod_animal, NULL, NULL, SYSDATE)
+        RETURNING cod_cerere INTO cod_noua_cerere;
+        
+        
+        DBMS_OUTPUT.PUT_LINE('S-a inregistrat o cerere noua cu codul ' || cod_noua_cerere);
+        
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(-20010, 'Nu s-au gasit date(cod adoptator sau cod animal invalid)');
+            WHEN deja_adoptat THEN
+                RAISE_APPLICATION_ERROR(-20012, 'Animalul a fost deja adoptat');
+            WHEN exista_cerere_in_asteptare THEN
+                RAISE_APPLICATION_ERROR(-20011, 'Exista deja o cerere a acestui adoptator pentru acest animal.');
+            WHEN OTHERS THEN
+                RAISE_APPLICATION_ERROR(-20013, 'Alta eroare');       
+    END;
+     
+    PROCEDURE solutioneaza_cerere(
+    v_cod_cerere cerere_adoptie.cod_cerere%TYPE,
+    v_cod_administrator administrator.cod_administrator%TYPE,
+    v_decizie CHAR)
+    IS  
+        decizie_incorecta EXCEPTION;
+        exista_cerere NUMBER;
+        exista_admin NUMBER;
+        exceptie_cerere EXCEPTION;
+        a_fost_adoptat NUMBER;
+        deja_adoptat EXCEPTION;
+        nu_exista_admin EXCEPTION;
+        v_cod_animal animal.cod_animal%TYPE;
+        v_cod_adapost adapost.cod_adapost%TYPE;
+        v_status VARCHAR2(255);
+    BEGIN  
+        IF v_decizie <> 'A' AND v_decizie <> 'R' THEN
+            RAISE decizie_incorecta;
+        END IF;
+        
+        v_status := pachet_ex13.status_cerere(v_cod_cerere);
+        
+        IF v_status = 'IN_ASTEPTARE' THEN
+            SELECT am.cod_adapost, am.cod_animal INTO v_cod_adapost, v_cod_animal
+            FROM cerere_adoptie c
+            JOIN animal am ON am.cod_animal = c.cod_animal
+            WHERE c.cod_cerere = v_cod_cerere;
+            
+            SELECT COUNT(*) INTO exista_admin
+            FROM administrator adm
+            JOIN angajat ang ON ang.cod_angajat = adm.cod_administrator
+            WHERE adm.cod_administrator = v_cod_administrator
+            AND ang.cod_adapost = v_cod_adapost;
+            
+            IF exista_admin = 0 THEN
+                RAISE nu_exista_admin;
+            END IF;
+        
+            IF v_decizie = 'R' THEN
+                UPDATE cerere_adoptie
+                SET cod_administrator = v_cod_administrator, data_respingerii = SYSDATE
+                WHERE cod_cerere = v_cod_cerere;
+                DBMS_OUTPUT.PUT_LINE('Cererea a fost respinsa');
+                
+            ELSIF v_decizie = 'A' THEN
+                SELECT COUNT(*) INTO a_fost_adoptat
+                FROM cerere_adoptie c
+                WHERE c.cod_animal = v_cod_animal
+                AND c.data_aprobarii IS NOT NULL;
+                
+                IF a_fost_adoptat > 0 THEN
+                    RAISE deja_adoptat;
+                END IF;
+                
+                UPDATE cerere_adoptie
+                SET data_aprobarii = SYSDATE, cod_administrator = v_cod_administrator
+                WHERE cod_cerere = v_cod_cerere;
+                
+                UPDATE animal
+                SET cod_adapost = NULL
+                WHERE cod_animal = v_cod_animal;
+                
+                UPDATE cerere_adoptie
+                SET cod_administrator = v_cod_administrator, data_respingerii = SYSDATE
+                WHERE cod_animal = v_cod_animal
+                AND cod_cerere <> v_cod_cerere
+                AND data_aprobarii IS NULL
+                AND data_respingerii IS NULL;
+                
+                DBMS_OUTPUT.PUT_LINE('Cererea a fost aprobata; animalul nu mai este in adapost'); 
+            END IF;
+        ELSE 
+            RAISE exceptie_cerere;
+        END IF;
+        
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(-20025, 'Nu au fost gasite date');
+            WHEN exceptie_cerere THEN
+                RAISE_APPLICATION_ERROR(-20030, 'Cererea a fost solutionata deja');
+            WHEN deja_adoptat THEN
+                RAISE_APPLICATION_ERROR(-20026, 'Animalul a fost deja adoptat, nu se poate solutiona aceasta cerere');
+            WHEN nu_exista_admin THEN
+                RAISE_APPLICATION_ERROR(-20028, 'Acest admin nu lucreaza in adapostul animalului cerut');
+            WHEN decizie_incorecta THEN
+                RAISE_APPLICATION_ERROR(-20029, 'Decizie incorecta, poate sa fie doar A(accept) sau R(respins)');
+            WHEN OTHERS THEN
+                RAISE_APPLICATION_ERROR(-20027, 'Alta eroare');
+    END;
+END;
 
 
